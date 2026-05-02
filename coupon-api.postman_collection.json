@@ -1,0 +1,604 @@
+{
+  "info": {
+    "name": "Coupon API",
+    "description": "Colecao de requisicoes para testar a Coupon API (Spring Boot 3.4.5).\n\nAntes de usar:\n1. Inicie a aplicacao (porta 8080)\n2. A variavel {{base_url}} ja aponta para http://localhost:8080\n3. Apos criar um cupom, o ID e salvo automaticamente em {{coupon_id}}",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "coupon_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Cupons",
+      "item": [
+        {
+          "name": "Criar Cupom (sucesso)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Resposta tem ID', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.id).to.be.a('string');",
+                  "    pm.collectionVariables.set('coupon_id', json.id);",
+                  "    console.log('coupon_id salvo:', json.id);",
+                  "});",
+                  "",
+                  "pm.test('Status e ACTIVE', function () {",
+                  "    pm.expect(pm.response.json().status).to.eql('ACTIVE');",
+                  "});",
+                  "",
+                  "pm.test('Codigo em maiusculas e sanitizado', function () {",
+                  "    pm.expect(pm.response.json().code).to.eql('SAVE10');",
+                  "});",
+                  "",
+                  "pm.test('redeemed e false por padrao', function () {",
+                  "    pm.expect(pm.response.json().redeemed).to.eql(false);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAVE!10\",\n  \"description\": \"10% de desconto em toda a loja\",\n  \"discountValue\": 15.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\",\n  \"published\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Cria um novo cupom.\n\nObservacoes:\n- O campo `code` e sanitizado: caracteres especiais sao removidos e o resultado e convertido para maiusculas. Ex: 'SAVE!10' vira 'SAVE10'.\n- `discountValue` minimo: 0.50\n- `expirationDate` deve ser uma data futura\n- `published` e opcional (padrao: false)\n\nApos a criacao, o ID e salvo automaticamente na variavel {{coupon_id}}."
+          },
+          "response": [
+            {
+              "name": "201 - Cupom criado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"SAVE!10\",\n  \"description\": \"10% de desconto em toda a loja\",\n  \"discountValue\": 15.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\",\n  \"published\": true\n}"
+                },
+                "url": {"raw": "{{base_url}}/coupon", "host": ["{{base_url}}"], "path": ["coupon"]}
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"code\": \"SAVE10\",\n  \"description\": \"10% de desconto em toda a loja\",\n  \"discountValue\": 15.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\",\n  \"status\": \"ACTIVE\",\n  \"published\": true,\n  \"redeemed\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar Cupom - sem published (padrao false)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('published e false por padrao', function () {",
+                  "    pm.expect(pm.response.json().published).to.eql(false);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PROMO1\",\n  \"description\": \"Promocao especial sem publicacao\",\n  \"discountValue\": 5.00,\n  \"expirationDate\": \"2027-06-30T23:59:59\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Cria um cupom sem informar o campo `published`. O sistema assume false como padrao."
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar Cupom por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Resposta contem campos obrigatorios', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.expect(json).to.have.property('code');",
+                  "    pm.expect(json).to.have.property('status');",
+                  "    pm.expect(json).to.have.property('discountValue');",
+                  "    pm.expect(json).to.have.property('expirationDate');",
+                  "});",
+                  "",
+                  "pm.test('Nao expoe campos internos', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.not.have.property('createdAt');",
+                  "    pm.expect(json).to.not.have.property('deletedAt');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coupon/{{coupon_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["coupon", "{{coupon_id}}"]
+            },
+            "description": "Busca um cupom pelo ID (UUID).\n\nUsa a variavel {{coupon_id}} preenchida automaticamente pela requisicao 'Criar Cupom (sucesso)'.\n\nCampos internos como `createdAt` e `deletedAt` nao sao expostos na resposta."
+          },
+          "response": [
+            {
+              "name": "200 - Cupom encontrado",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {"raw": "{{base_url}}/coupon/{{coupon_id}}", "host": ["{{base_url}}"], "path": ["coupon", "{{coupon_id}}"]}
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"code\": \"SAVE10\",\n  \"description\": \"10% de desconto em toda a loja\",\n  \"discountValue\": 15.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\",\n  \"status\": \"ACTIVE\",\n  \"published\": true,\n  \"redeemed\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remover Cupom (soft delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('Corpo da resposta vazio', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coupon/{{coupon_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["coupon", "{{coupon_id}}"]
+            },
+            "description": "Remove logicamente (soft delete) um cupom.\n\nO cupom NAO e apagado do banco — apenas o campo `status` muda para DELETED e `deletedAt` e preenchido com a data/hora atual.\n\nRetorna 204 sem corpo em caso de sucesso."
+          },
+          "response": [
+            {
+              "name": "204 - Removido com sucesso",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {"raw": "{{base_url}}/coupon/{{coupon_id}}", "host": ["{{base_url}}"], "path": ["coupon", "{{coupon_id}}"]}
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Erros de Validacao (400)",
+      "item": [
+        {
+          "name": "Criar Cupom - code em branco",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Resposta tem timestamp e message', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('timestamp');",
+                  "    pm.expect(json).to.have.property('message');",
+                  "    pm.expect(json.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"\",\n  \"description\": \"Desconto especial\",\n  \"discountValue\": 10.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Tenta criar um cupom com `code` vazio. Deve retornar 400 Bad Request pois o campo e obrigatorio (@NotBlank)."
+          },
+          "response": [
+            {
+              "name": "400 - Codigo em branco",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\",\n  \"description\": \"Desconto especial\",\n  \"discountValue\": 10.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\"\n}"
+                },
+                "url": {"raw": "{{base_url}}/coupon", "host": ["{{base_url}}"], "path": ["coupon"]}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"timestamp\": \"2026-04-30T14:00:00\",\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"message\": \"code: must not be blank\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar Cupom - discountValue ausente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAVE10\",\n  \"description\": \"Desconto especial\",\n  \"expirationDate\": \"2027-12-31T23:59:59\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Tenta criar um cupom sem o campo `discountValue`. Deve retornar 400 pois e obrigatorio (@NotNull)."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Cupom - expirationDate ausente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAVE10\",\n  \"description\": \"Desconto especial\",\n  \"discountValue\": 10.00\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Tenta criar um cupom sem o campo `expirationDate`. Deve retornar 400 pois e obrigatorio (@NotNull)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Erros de Regra de Negocio (422)",
+      "item": [
+        {
+          "name": "Criar Cupom - desconto abaixo do minimo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Mensagem de erro presente', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(422);",
+                  "    pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"CHEAP1\",\n  \"description\": \"Desconto muito pequeno\",\n  \"discountValue\": 0.10,\n  \"expirationDate\": \"2027-12-31T23:59:59\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Tenta criar um cupom com `discountValue` abaixo do minimo permitido (0.50). Deve retornar 422 Unprocessable Entity — regra de negocio violada."
+          },
+          "response": [
+            {
+              "name": "422 - Valor abaixo do minimo",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"CHEAP1\",\n  \"description\": \"Desconto muito pequeno\",\n  \"discountValue\": 0.10,\n  \"expirationDate\": \"2027-12-31T23:59:59\"\n}"
+                },
+                "url": {"raw": "{{base_url}}/coupon", "host": ["{{base_url}}"], "path": ["coupon"]}
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"timestamp\": \"2026-04-30T14:00:00\",\n  \"status\": 422,\n  \"error\": \"Unprocessable Entity\",\n  \"message\": \"Discount value must be at least 0.50\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar Cupom - data de expiracao no passado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"OLD001\",\n  \"description\": \"Cupom expirado\",\n  \"discountValue\": 10.00,\n  \"expirationDate\": \"2020-01-01T00:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Tenta criar um cupom com data de expiracao no passado. Deve retornar 422 — regra de negocio: a data deve ser futura."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Cupom - codigo com menos de 6 chars validos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Entity', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"AB!!\",\n  \"description\": \"Codigo curto demais\",\n  \"discountValue\": 10.00,\n  \"expirationDate\": \"2027-12-31T23:59:59\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupon",
+              "host": ["{{base_url}}"],
+              "path": ["coupon"]
+            },
+            "description": "Tenta criar um cupom cujo codigo, apos remover os caracteres especiais ('AB!!'), resulta em menos de 6 caracteres alfanumericos ('AB'). Deve retornar 422."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Erros de Recurso Nao Encontrado (404)",
+      "item": [
+        {
+          "name": "Buscar Cupom - ID inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Mensagem indica nao encontrado', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(404);",
+                  "    pm.expect(json.message).to.include('not found');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coupon/00000000-0000-0000-0000-000000000000",
+              "host": ["{{base_url}}"],
+              "path": ["coupon", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Busca um cupom com UUID que nao existe no banco. Deve retornar 404 Not Found."
+          },
+          "response": [
+            {
+              "name": "404 - Nao encontrado",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {"raw": "{{base_url}}/coupon/00000000-0000-0000-0000-000000000000", "host": ["{{base_url}}"], "path": ["coupon", "00000000-0000-0000-0000-000000000000"]}
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"timestamp\": \"2026-04-30T14:00:00\",\n  \"status\": 404,\n  \"error\": \"Not Found\",\n  \"message\": \"Coupon not found: 00000000-0000-0000-0000-000000000000\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remover Cupom - ID inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coupon/00000000-0000-0000-0000-000000000000",
+              "host": ["{{base_url}}"],
+              "path": ["coupon", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Tenta remover um cupom com UUID que nao existe. Deve retornar 404 Not Found."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Erros de Conflito (409)",
+      "item": [
+        {
+          "name": "Remover Cupom - ja deletado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Mensagem indica conflito', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(409);",
+                  "    pm.expect(json.message).to.include('already deleted');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coupon/{{coupon_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["coupon", "{{coupon_id}}"]
+            },
+            "description": "Tenta remover um cupom que ja foi deletado anteriormente.\n\nPre-requisito: execute 'Remover Cupom (soft delete)' antes desta requisicao.\n\nDeve retornar 409 Conflict pois o cupom ja esta com status DELETED."
+          },
+          "response": [
+            {
+              "name": "409 - Cupom ja deletado",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {"raw": "{{base_url}}/coupon/{{coupon_id}}", "host": ["{{base_url}}"], "path": ["coupon", "{{coupon_id}}"]}
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"timestamp\": \"2026-04-30T14:00:00\",\n  \"status\": 409,\n  \"error\": \"Conflict\",\n  \"message\": \"Coupon already deleted: 550e8400-e29b-41d4-a716-446655440000\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
